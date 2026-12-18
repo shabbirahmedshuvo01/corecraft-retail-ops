@@ -1,0 +1,211 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LocationType {
+  WAREHOUSE
+  OUTLET
+}
+
+enum Role {
+  OWNER
+  MANAGER
+}
+
+enum TransferStatus {
+  IN_TRANSIT
+  RECEIVED
+  RECEIVED_WITH_DISCREPANCY
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BKASH
+}
+
+enum ReturnType {
+  RETURN
+  EXCHANGE
+}
+
+enum ItemCondition {
+  RESTOCKABLE
+  DAMAGED
+}
+
+model Location {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  type      LocationType
+  address   String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  users             User[]
+  stocks            Stock[]
+  outgoingTransfers Transfer[]           @relation("TransferFrom")
+  incomingTransfers Transfer[]           @relation("TransferTo")
+  sales             Sale[]
+  returns           ReturnRecord[]
+  reconciliations   CashReconciliation[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role
+  locationId   String?
+  location     Location? @relation(fields: [locationId], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  transfersCreated  Transfer[]           @relation("TransferCreatedBy")
+  transfersReceived Transfer[]           @relation("TransferReceivedBy")
+  sales             Sale[]
+  returns           ReturnRecord[]
+  reconciliations   CashReconciliation[]
+}
+
+model Product {
+  id          String           @id @default(cuid())
+  name        String
+  category    String
+  description String?
+  variants    ProductVariant[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model ProductVariant {
+  id                String   @id @default(cuid())
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku               String   @unique
+  size              String
+  color             String
+  price             Decimal  @db.Decimal(10, 2)
+  lowStockThreshold Int      @default(5)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  stocks        Stock[]
+  transferItems TransferItem[]
+  saleItems     SaleItem[]
+  returnItems   ReturnItem[]
+}
+
+model Stock {
+  id         String         @id @default(cuid())
+  locationId String
+  location   Location       @relation(fields: [locationId], references: [id])
+  variantId  String
+  variant    ProductVariant @relation(fields: [variantId], references: [id])
+  quantity   Int            @default(0)
+  updatedAt  DateTime       @updatedAt
+
+  @@unique([locationId, variantId])
+}
+
+model Transfer {
+  id             String         @id @default(cuid())
+  transferNo     String         @unique
+  fromLocationId String
+  fromLocation   Location       @relation("TransferFrom", fields: [fromLocationId], references: [id])
+  toLocationId   String
+  toLocation     Location       @relation("TransferTo", fields: [toLocationId], references: [id])
+  status         TransferStatus @default(IN_TRANSIT)
+  notes          String?
+  createdById    String
+  createdBy      User           @relation("TransferCreatedBy", fields: [createdById], references: [id])
+  receivedById   String?
+  receivedBy     User?          @relation("TransferReceivedBy", fields: [receivedById], references: [id])
+  receivedAt     DateTime?
+  items          TransferItem[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model TransferItem {
+  id          String         @id @default(cuid())
+  transferId  String
+  transfer    Transfer       @relation(fields: [transferId], references: [id], onDelete: Cascade)
+  variantId   String
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  sentQty     Int
+  receivedQty Int            @default(0)
+  missingQty  Int            @default(0)
+}
+
+model Sale {
+  id            String        @id @default(cuid())
+  invoiceNo     String        @unique
+  locationId    String
+  location      Location      @relation(fields: [locationId], references: [id])
+  cashierId     String
+  cashier       User          @relation(fields: [cashierId], references: [id])
+  paymentMethod PaymentMethod
+  totalAmount   Decimal       @db.Decimal(10, 2)
+  items         SaleItem[]
+  returns       ReturnRecord[]
+  createdAt     DateTime      @default(now())
+}
+
+model SaleItem {
+  id          String         @id @default(cuid())
+  saleId      String
+  sale        Sale           @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  variantId   String
+  variant     ProductVariant @relation(fields: [variantId], references: [id])
+  quantity    Int
+  unitPrice   Decimal        @db.Decimal(10, 2)
+  returnedQty Int            @default(0)
+}
+
+model ReturnRecord {
+  id            String       @id @default(cuid())
+  saleId        String
+  sale          Sale         @relation(fields: [saleId], references: [id])
+  locationId    String
+  location      Location     @relation(fields: [locationId], references: [id])
+  processedById String
+  processedBy   User         @relation(fields: [processedById], references: [id])
+  type          ReturnType
+  reason        String?
+  items         ReturnItem[]
+  createdAt     DateTime     @default(now())
+}
+
+model ReturnItem {
+  id           String         @id @default(cuid())
+  returnId     String
+  returnRecord ReturnRecord   @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  variantId    String
+  variant      ProductVariant @relation(fields: [variantId], references: [id])
+  quantity     Int
+  condition    ItemCondition
+}
+
+model CashReconciliation {
+  id            String   @id @default(cuid())
+  locationId    String
+  location      Location @relation(fields: [locationId], references: [id])
+  date          DateTime @db.Date
+  expectedCash  Decimal  @db.Decimal(10, 2)
+  declaredCash  Decimal  @db.Decimal(10, 2)
+  variance      Decimal  @db.Decimal(10, 2)
+  notes         String?
+  submittedById String
+  submittedBy   User     @relation(fields: [submittedById], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([locationId, date])
+}
