@@ -5,6 +5,8 @@ import { requireAuth } from "@/lib/auth";
 import { HttpError, handleApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const receiveTransferSchema = z.object({
   notes: z.string().trim().max(500).optional(),
   items: z

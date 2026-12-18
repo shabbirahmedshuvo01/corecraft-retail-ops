@@ -12,6 +12,8 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getTodayDhakaDateStr } from "@/lib/reconciliation";
 
+export const dynamic = "force-dynamic";
+
 const managerQuickLinks = [
   {
     href: "/pos",

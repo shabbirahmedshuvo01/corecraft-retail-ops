@@ -5,6 +5,8 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getTodayDhakaDateStr } from "@/lib/reconciliation";
 
+export const dynamic = "force-dynamic";
+
 export default async function ReconciliationPage() {
   const session = await getSession();
   if (!session) {

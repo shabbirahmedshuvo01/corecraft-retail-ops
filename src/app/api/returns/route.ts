@@ -6,6 +6,8 @@ import { requireAuth } from "@/lib/auth";
 import { HttpError, handleApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 const createReturnSchema = z.object({

@@ -6,6 +6,8 @@ import { requireAuth } from "@/lib/auth";
 import { HttpError, handleApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const createSaleSchema = z.object({
   locationId: z.string().min(1).optional(),
   paymentMethod: z.enum(["CASH", "CARD", "BKASH"]),
