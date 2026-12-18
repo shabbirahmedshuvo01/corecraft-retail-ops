@@ -5,8 +5,6 @@ import { handleApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 import { parseBusinessDate } from "@/lib/reconciliation";
 
-export const dynamic = "force-dynamic";
-
 function getVarianceStatus(variance: number): "EXACT" | "SHORTAGE" | "OVERAGE" {
   if (variance === 0) return "EXACT";
   return variance < 0 ? "SHORTAGE" : "OVERAGE";

@@ -8,8 +8,6 @@ import {
   parseBusinessDate,
 } from "@/lib/reconciliation";
 
-export const dynamic = "force-dynamic";
-
 export async function GET(request: Request) {
   try {
     const session = await requireAuth();

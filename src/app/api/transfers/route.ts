@@ -6,8 +6,6 @@ import { requireAuth, requireOwner } from "@/lib/auth";
 import { HttpError, handleApiError } from "@/lib/errors";
 import { prisma } from "@/lib/prisma";
 
-export const dynamic = "force-dynamic";
-
 const createTransferSchema = z.object({
   toLocationId: z.string().min(1, "Destination outlet is required."),
   notes: z.string().trim().max(500).optional(),
